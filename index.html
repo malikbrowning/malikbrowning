@@ -1,0 +1,1762 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Reduction — metabolic timeline &amp; run prescription</title>
+<meta name="description" content="A worksheet that turns your body stats into a week-by-week weight-loss projection, a calorie and macro budget, and training paces from Daniels' VDOT." />
+<style>
+/* ─────────────────────────────────────────────────────────────
+   Tokens. Neutrals are biased cool-green toward the teal signal.
+   Dark values are declared twice: the media query carries the OS
+   setting, the [data-theme] scope carries the viewer's toggle and
+   must win in both directions.
+   ───────────────────────────────────────────────────────────── */
+:root {
+  color-scheme: light;
+  --page:        #eef1f0;
+  --surface:     #fafbfa;
+  --surface-2:   #f2f5f4;
+  --ink:         #0d1413;
+  --ink-2:       #495553;
+  --ink-3:       #78837f;
+  --rule:        #dde2e0;
+  --rule-2:      #c6cfcc;
+  --accent:      #008f7f;
+  --accent-ink:  #00655b;
+  --accent-wash: rgba(0,143,127,.09);
+
+  --s1: #008f7f;  /* categorical slot 1 — validated all-pairs, light */
+  --s2: #c0741b;  /* slot 2 */
+  --s3: #4b54c6;  /* slot 3 */
+
+  --z1: #5ec1b6;  /* ordinal intensity ramp, light→dark */
+  --z2: #2aa79a;
+  --z3: #04897c;
+  --z4: #006c63;
+  --z5: #03514b;
+
+  --good:     #0ca30c;
+  --warning:  #fab219;
+  --serious:  #ec835a;
+  --critical: #d03b3b;
+
+  --shadow: 0 1px 2px rgba(13,20,19,.05), 0 8px 24px -16px rgba(13,20,19,.30);
+
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --serif: ui-serif, Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+
+  --maxw: 1500px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --page:        #0a100f;
+    --surface:     #121917;
+    --surface-2:   #182220;
+    --ink:         #f1f5f4;
+    --ink-2:       #a6b2ae;
+    --ink-3:       #78837f;
+    --rule:        #1f2927;
+    --rule-2:      #2e3a37;
+    --accent:      #2fa79b;
+    --accent-ink:  #4fbdb1;
+    --accent-wash: rgba(47,167,155,.12);
+
+    --s1: #2fa79b;
+    --s2: #c87e26;
+    --s3: #7c86ee;
+
+    --z1: #1c5d57;
+    --z2: #0f7a70;
+    --z3: #12988b;
+    --z4: #4fbdb1;
+    --z5: #8ad6cb;
+
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 30px -18px rgba(0,0,0,.8);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page:        #0a100f;
+  --surface:     #121917;
+  --surface-2:   #182220;
+  --ink:         #f1f5f4;
+  --ink-2:       #a6b2ae;
+  --ink-3:       #78837f;
+  --rule:        #1f2927;
+  --rule-2:      #2e3a37;
+  --accent:      #2fa79b;
+  --accent-ink:  #4fbdb1;
+  --accent-wash: rgba(47,167,155,.12);
+  --s1: #2fa79b;
+  --s2: #c87e26;
+  --s3: #7c86ee;
+  --z1: #1c5d57;
+  --z2: #0f7a70;
+  --z3: #12988b;
+  --z4: #4fbdb1;
+  --z5: #8ad6cb;
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 30px -18px rgba(0,0,0,.8);
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+/* ── Shared type roles ───────────────────────────────────────── */
+.eyebrow {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  font-weight: 500;
+}
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+/* ── Masthead ────────────────────────────────────────────────── */
+.masthead {
+  border-bottom: 1px solid var(--rule);
+  background: var(--surface);
+}
+.masthead-in {
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: 22px 28px 20px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.wordmark { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.wordmark h1 {
+  font-family: var(--serif);
+  font-size: 30px;
+  line-height: 1;
+  letter-spacing: -.015em;
+  margin: 0;
+  font-weight: 600;
+}
+.wordmark .rule-tag {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--accent-ink);
+  border: 1px solid var(--rule-2);
+  padding: 3px 7px;
+}
+.masthead p { margin: 6px 0 0; color: var(--ink-2); font-size: 13.5px; max-width: 62ch; }
+.mast-right { display: flex; align-items: center; gap: 10px; }
+
+.theme-toggle, .ghost-btn {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  background: var(--surface);
+  color: var(--ink-2);
+  border: 1px solid var(--rule-2);
+  padding: 7px 11px;
+  cursor: pointer;
+}
+.theme-toggle:hover, .ghost-btn:hover { color: var(--ink); border-color: var(--ink-3); }
+
+/* ── Bench layout ────────────────────────────────────────────── */
+.bench {
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: 26px 28px 80px;
+  display: grid;
+  grid-template-columns: 336px minmax(0, 1fr);
+  gap: 26px;
+  align-items: start;
+}
+@media (max-width: 1080px) { .bench { grid-template-columns: 1fr; } }
+
+/* ── Input panel ─────────────────────────────────────────────── */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  box-shadow: var(--shadow);
+  position: sticky;
+  top: 18px;
+  max-height: calc(100vh - 36px);
+  overflow-y: auto;
+}
+@media (max-width: 1080px) { .panel { position: static; max-height: none; } }
+.panel-head {
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--rule);
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  background: var(--surface-2);
+  position: sticky; top: 0; z-index: 3;
+}
+fieldset {
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  margin: 0;
+  padding: 14px 16px 16px;
+}
+fieldset:last-of-type { border-bottom: 0; }
+legend {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  padding: 0;
+  margin-bottom: 10px;
+  display: flex; align-items: baseline; gap: 8px;
+}
+legend .idx { color: var(--accent-ink); }
+.field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+.field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.field.wide { grid-column: 1 / -1; }
+.field > label { font-size: 11.5px; color: var(--ink-2); letter-spacing: .005em; }
+.field .hint { font-size: 10.5px; color: var(--ink-3); line-height: 1.4; }
+input[type="number"], input[type="text"], select {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 13.5px;
+  color: var(--ink);
+  background: var(--page);
+  border: 1px solid var(--rule-2);
+  padding: 7px 9px;
+  width: 100%;
+  min-width: 0;
+}
+select { font-family: var(--sans); font-size: 12.5px; }
+input:hover, select:hover { border-color: var(--ink-3); }
+input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { opacity: .35; }
+
+.seg { display: flex; border: 1px solid var(--rule-2); width: 100%; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label {
+  flex: 1 1 0;
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  padding: 7px 4px;
+  cursor: pointer;
+  color: var(--ink-2);
+  border-right: 1px solid var(--rule-2);
+  white-space: nowrap;
+}
+.seg label:last-child { border-right: 0; }
+.seg input:checked + label { background: var(--accent); color: #fff; }
+.seg input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+details.optional > summary {
+  cursor: pointer;
+  font-size: 11.5px;
+  color: var(--accent-ink);
+  list-style: none;
+  display: flex; align-items: center; gap: 6px;
+  padding: 2px 0;
+}
+details.optional > summary::-webkit-details-marker { display: none; }
+details.optional > summary::before { content: "+"; font-family: var(--mono); }
+details.optional[open] > summary::before { content: "−"; }
+details.optional > .field-grid { margin-top: 11px; }
+
+/* ── Report column ───────────────────────────────────────────── */
+.report { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+
+.verdict {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-top: 2px solid var(--accent);
+  box-shadow: var(--shadow);
+  padding: 20px 22px;
+  display: grid;
+  grid-template-columns: minmax(0,1.15fr) minmax(0,1fr);
+  gap: 22px;
+}
+@media (max-width: 760px) { .verdict { grid-template-columns: 1fr; } }
+.verdict h2 {
+  font-family: var(--serif);
+  font-size: clamp(21px, 2.4vw, 28px);
+  line-height: 1.22;
+  margin: 8px 0 0;
+  font-weight: 600;
+  letter-spacing: -.012em;
+  text-wrap: balance;
+}
+.verdict h2 em { font-style: normal; color: var(--accent-ink); }
+.verdict .sub { margin: 9px 0 0; color: var(--ink-2); font-size: 13.5px; max-width: 52ch; }
+.hero-figs { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--rule); border: 1px solid var(--rule); align-self: start; }
+.hero-fig { background: var(--surface); padding: 13px 14px; }
+.hero-fig .v {
+  font-size: 27px;
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -.02em;
+  display: block;
+  margin-top: 3px;
+}
+.hero-fig .v small { font-size: 13px; font-weight: 500; color: var(--ink-2); letter-spacing: 0; }
+
+section.block {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  box-shadow: var(--shadow);
+}
+.block-head {
+  display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap;
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--rule);
+  background: var(--surface-2);
+}
+.block-head .n {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--accent-ink);
+  letter-spacing: .1em;
+}
+.block-head h3 {
+  font-family: var(--serif);
+  font-size: 18px;
+  margin: 0;
+  font-weight: 600;
+  letter-spacing: -.008em;
+}
+.block-head .derived { font-size: 11.5px; color: var(--ink-3); margin-left: auto; }
+.block-body { padding: 20px 22px 22px; }
+.block-body > * + * { margin-top: 20px; }
+
+/* ── Stat tiles ──────────────────────────────────────────────── */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(146px, 1fr));
+  gap: 1px;
+  background: var(--rule);
+  border: 1px solid var(--rule);
+}
+.tile { background: var(--surface); padding: 12px 14px 13px; }
+.tile .k { display: block; }
+.tile .v { font-size: 21px; font-weight: 600; letter-spacing: -.015em; display: block; margin-top: 4px; line-height: 1.15; }
+.tile .v small { font-size: 12px; font-weight: 500; color: var(--ink-2); letter-spacing: 0; }
+.tile .note { font-size: 11px; color: var(--ink-3); margin-top: 3px; line-height: 1.35; }
+
+/* ── Charts ──────────────────────────────────────────────────── */
+figure { margin: 0; }
+figcaption {
+  display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+figcaption .cap-t { font-size: 13.5px; font-weight: 600; }
+figcaption .cap-s { font-size: 11.5px; color: var(--ink-3); }
+figcaption .cap-actions { margin-left: auto; display: flex; gap: 6px; }
+.mini-btn {
+  font-family: var(--mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase;
+  background: transparent; color: var(--ink-3);
+  border: 1px solid var(--rule-2); padding: 4px 8px; cursor: pointer;
+}
+.mini-btn:hover { color: var(--ink); border-color: var(--ink-3); }
+.mini-btn[aria-pressed="true"] { background: var(--accent-wash); color: var(--accent-ink); border-color: var(--accent); }
+
+.chart-wrap { position: relative; }
+.chart-wrap svg { display: block; width: 100%; height: auto; overflow: visible; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 11px; }
+.legend .item { display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: var(--ink-2); }
+.legend .sw { width: 10px; height: 10px; flex: none; border-radius: 1px; }
+
+.tip {
+  position: absolute; pointer-events: none; opacity: 0;
+  background: var(--surface); border: 1px solid var(--rule-2);
+  box-shadow: 0 6px 20px -8px rgba(0,0,0,.45);
+  padding: 8px 10px; font-size: 11.5px; min-width: 128px;
+  transform: translate(-50%, -100%); z-index: 5; transition: opacity .1s;
+}
+.tip .tt { font-family: var(--mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
+.tip .tr { display: flex; justify-content: space-between; gap: 14px; margin-top: 4px; }
+.tip .tr b { font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 600; }
+
+/* ── Tables ──────────────────────────────────────────────────── */
+.tbl-scroll { overflow-x: auto; }
+table.data {
+  width: 100%; border-collapse: collapse; font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+table.data th, table.data td {
+  text-align: right; padding: 8px 10px; border-bottom: 1px solid var(--rule); white-space: nowrap;
+}
+table.data th {
+  font-family: var(--mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--ink-3); font-weight: 500; border-bottom: 1px solid var(--rule-2);
+}
+table.data th:first-child, table.data td:first-child { text-align: left; }
+table.data td.lbl { font-family: var(--sans); font-variant-numeric: normal; }
+table.data td:not(.lbl) { font-family: var(--mono); }
+table.data tbody tr:hover { background: var(--surface-2); }
+table.data tr.emph td { font-weight: 600; color: var(--ink); }
+table.data tr.emph td:first-child { box-shadow: inset 2px 0 0 var(--accent); }
+.zsw { display: inline-block; width: 9px; height: 9px; border-radius: 1px; margin-right: 8px; vertical-align: baseline; }
+[hidden] { display: none !important; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* ── BMI scale ───────────────────────────────────────────────── */
+.scale { margin-top: 4px; }
+.scale-track { display: flex; gap: 2px; height: 10px; }
+.scale-seg { flex: 1 1 0; }
+.scale-ticks { display: flex; gap: 2px; margin-top: 6px; }
+.scale-ticks span { flex: 1 1 0; font-family: var(--mono); font-size: 9.5px; color: var(--ink-3); text-align: center; letter-spacing: .04em; }
+.scale-marker { position: relative; height: 20px; margin-bottom: 2px; }
+.scale-marker .pin {
+  position: absolute; transform: translateX(-50%);
+  font-family: var(--mono); font-size: 10.5px; font-variant-numeric: tabular-nums;
+  color: var(--accent-ink); white-space: nowrap;
+}
+.scale-marker .pin::after {
+  content: ""; display: block; width: 1px; height: 6px; background: var(--accent); margin: 1px auto 0;
+}
+
+/* ── Callouts ────────────────────────────────────────────────── */
+.notes { display: flex; flex-direction: column; gap: 8px; }
+.note-row {
+  display: flex; gap: 10px; align-items: flex-start;
+  font-size: 12.5px; color: var(--ink-2);
+  border-left: 2px solid var(--rule-2); padding: 2px 0 2px 11px;
+}
+.note-row .badge {
+  font-family: var(--mono); font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase;
+  padding: 1px 5px; border: 1px solid currentColor; flex: none; margin-top: 1px;
+}
+.note-row.is-warning { border-left-color: var(--warning); }
+.note-row.is-warning .badge { color: #8a6100; }
+.note-row.is-critical { border-left-color: var(--critical); }
+.note-row.is-critical .badge { color: var(--critical); }
+.note-row.is-good { border-left-color: var(--good); }
+.note-row.is-good .badge { color: #067806; }
+:root[data-theme="dark"] .note-row.is-warning .badge { color: var(--warning); }
+:root[data-theme="dark"] .note-row.is-good .badge { color: var(--good); }
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .note-row.is-warning .badge { color: var(--warning); }
+  :root:where(:not([data-theme="light"])) .note-row.is-good .badge { color: var(--good); }
+}
+
+/* ── Method ──────────────────────────────────────────────────── */
+.method { columns: 2; column-gap: 34px; font-size: 12.5px; color: var(--ink-2); }
+@media (max-width: 860px) { .method { columns: 1; } }
+.method h4 {
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: .13em; text-transform: uppercase;
+  color: var(--ink); margin: 0 0 5px; break-after: avoid;
+}
+.method section { break-inside: avoid; margin-bottom: 15px; }
+.method p { margin: 0 0 6px; }
+.method code {
+  font-family: var(--mono); font-size: 11.5px; background: var(--surface-2);
+  padding: 1px 4px; border: 1px solid var(--rule); word-break: break-word;
+}
+.method cite { font-style: normal; color: var(--ink-3); font-size: 11.5px; }
+
+footer.foot {
+  max-width: var(--maxw); margin: 0 auto; padding: 0 28px 60px;
+  font-size: 12px; color: var(--ink-3);
+}
+footer.foot p { margin: 0 0 8px; max-width: 78ch; }
+footer.foot strong { color: var(--ink-2); }
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <div class="masthead-in">
+    <div>
+      <div class="wordmark">
+        <h1>Reduction</h1>
+        <span class="rule-tag">Metabolic worksheet</span>
+      </div>
+      <p>Enter your numbers once. This projects your weight week by week against a metabolism that adapts as you shrink, budgets the calories and macros to get there, and prescribes the run paces your current aerobic fitness actually supports.</p>
+    </div>
+    <div class="mast-right">
+      <button class="theme-toggle" id="themeBtn" type="button" aria-label="Switch colour theme">Theme</button>
+    </div>
+  </div>
+</header>
+
+<main class="bench">
+
+  <!-- ════════ INPUTS ════════ -->
+  <form class="panel" id="form" autocomplete="off">
+    <div class="panel-head">
+      <span class="eyebrow">Inputs</span>
+      <button type="button" class="ghost-btn" id="resetBtn">Reset</button>
+    </div>
+
+    <fieldset>
+      <legend><span class="idx">A</span> Units</legend>
+      <div class="seg" role="radiogroup" aria-label="Unit system">
+        <input type="radio" name="units" id="u-metric" value="metric" checked /><label for="u-metric">Metric</label>
+        <input type="radio" name="units" id="u-imperial" value="imperial" /><label for="u-imperial">Imperial</label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend><span class="idx">B</span> Body</legend>
+      <div class="field-grid">
+        <div class="field wide">
+          <label for="sex">Sex at birth <span class="hint">— drives the BMR equation</span></label>
+          <select id="sex">
+            <option value="male" selected>Male</option>
+            <option value="female">Female</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="age">Age</label>
+          <input type="number" id="age" min="14" max="90" step="1" value="30" />
+        </div>
+        <div class="field">
+          <label for="height" id="heightLbl">Height (cm)</label>
+          <input type="number" id="height" min="120" max="230" step="0.5" value="178" />
+        </div>
+        <div class="field">
+          <label for="weight" id="weightLbl">Weight (kg)</label>
+          <input type="number" id="weight" min="35" max="320" step="0.1" value="94" />
+        </div>
+        <div class="field">
+          <label for="goal" id="goalLbl">Goal (kg)</label>
+          <input type="number" id="goal" min="35" max="320" step="0.1" value="78" />
+        </div>
+      </div>
+      <div style="margin-top:12px">
+        <details class="optional">
+          <summary>Tape measurements — swaps in a better body-fat estimate</summary>
+          <div class="field-grid">
+            <div class="field">
+              <label for="neck" id="neckLbl">Neck (cm)</label>
+              <input type="number" id="neck" min="20" max="70" step="0.5" placeholder="—" />
+            </div>
+            <div class="field">
+              <label for="waist" id="waistLbl">Waist (cm)</label>
+              <input type="number" id="waist" min="40" max="200" step="0.5" placeholder="—" />
+            </div>
+            <div class="field" id="hipField" hidden>
+              <label for="hip" id="hipLbl">Hip (cm)</label>
+              <input type="number" id="hip" min="50" max="200" step="0.5" placeholder="—" />
+            </div>
+            <div class="field wide">
+              <p class="hint" style="margin:0">Waist at the navel, neck below the larynx. With these the sheet uses the US Navy circumference method and Katch–McArdle for resting burn.</p>
+            </div>
+          </div>
+        </details>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend><span class="idx">C</span> Daily life</legend>
+      <div class="field-grid">
+        <div class="field wide">
+          <label for="pal">Activity outside of workouts</label>
+          <select id="pal">
+            <option value="1.2">Desk job, little walking</option>
+            <option value="1.35" selected>Desk job, on your feet some</option>
+            <option value="1.5">On your feet most of the day</option>
+            <option value="1.7">Physical job / trades</option>
+          </select>
+          <span class="hint">Workouts are counted separately below — don't double-count them here.</span>
+        </div>
+        <div class="field wide">
+          <label for="rhr">Resting heart rate <span class="hint">— optional, sharpens HR zones</span></label>
+          <input type="number" id="rhr" min="30" max="110" step="1" placeholder="—" />
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend><span class="idx">D</span> Running</legend>
+      <div class="field-grid">
+        <div class="field">
+          <label for="sessions">Runs / week</label>
+          <input type="number" id="sessions" min="0" max="14" step="1" value="3" />
+        </div>
+        <div class="field">
+          <label for="dist" id="distLbl">Distance / run (km)</label>
+          <input type="number" id="dist" min="0" max="60" step="0.1" value="5" />
+        </div>
+      </div>
+      <div style="margin-top:12px">
+        <details class="optional">
+          <summary>Recent time trial — replaces the fitness estimate with real data</summary>
+          <div class="field-grid">
+            <div class="field">
+              <label for="ttDist">Distance</label>
+              <select id="ttDist">
+                <option value="">— none —</option>
+                <option value="1609.344">1 mile</option>
+                <option value="3000">3 km</option>
+                <option value="5000">5 km</option>
+                <option value="10000">10 km</option>
+                <option value="21097.5">Half marathon</option>
+                <option value="42195">Marathon</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="ttTime">Time (mm:ss)</label>
+              <input type="text" id="ttTime" placeholder="28:30" inputmode="numeric" />
+            </div>
+          </div>
+        </details>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend><span class="idx">E</span> Target rate</legend>
+      <div class="field">
+        <label for="rate">Weekly loss, as a share of body weight</label>
+        <select id="rate">
+          <option value="0.25">0.25 % / week — gentle, most muscle kept</option>
+          <option value="0.5" selected>0.50 % / week — standard</option>
+          <option value="0.75">0.75 % / week — aggressive</option>
+          <option value="1">1.00 % / week — ceiling, short blocks only</option>
+        </select>
+        <span class="hint">A percentage, not a fixed number of pounds — the deficit shrinks as you do, which is what keeps it sustainable.</span>
+      </div>
+    </fieldset>
+  </form>
+
+  <!-- ════════ REPORT ════════ -->
+  <div class="report">
+
+    <div class="verdict">
+      <div>
+        <span class="eyebrow">Bottom line</span>
+        <h2 id="verdictHead">—</h2>
+        <p class="sub" id="verdictSub">—</p>
+      </div>
+      <div class="hero-figs">
+        <div class="hero-fig">
+          <span class="eyebrow">Daily target</span>
+          <span class="v" id="heroKcal">—<small> kcal</small></span>
+        </div>
+        <div class="hero-fig">
+          <span class="eyebrow">Goal date</span>
+          <span class="v" id="heroDate" style="font-size:20px">—</span>
+        </div>
+        <div class="hero-fig">
+          <span class="eyebrow">To lose</span>
+          <span class="v" id="heroLose">—</span>
+        </div>
+        <div class="hero-fig">
+          <span class="eyebrow">Easy pace</span>
+          <span class="v" id="heroPace" style="font-size:20px">—</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 01 Composition -->
+    <section class="block">
+      <div class="block-head">
+        <span class="n">01</span>
+        <h3>Composition</h3>
+        <span class="derived">from height, weight, age</span>
+      </div>
+      <div class="block-body">
+        <div class="tiles" id="compTiles"></div>
+        <div>
+          <figcaption>
+            <span class="cap-t">Where your BMI sits</span>
+            <span class="cap-s">WHO classification · kg/m²</span>
+          </figcaption>
+          <div class="scale">
+            <div class="scale-marker"><div class="pin" id="bmiPin" style="left:0%">—</div></div>
+            <div class="scale-track" id="bmiTrack"></div>
+            <div class="scale-ticks" id="bmiTicks"></div>
+          </div>
+        </div>
+        <div class="notes" id="compNotes"></div>
+      </div>
+    </section>
+
+    <!-- 02 Energy -->
+    <section class="block">
+      <div class="block-head">
+        <span class="n">02</span>
+        <h3>Energy budget</h3>
+        <span class="derived">from composition + activity</span>
+      </div>
+      <div class="block-body">
+        <div class="tiles" id="energyTiles"></div>
+
+        <figure>
+          <figcaption>
+            <span class="cap-t">Where today's maintenance calories go</span>
+            <span class="cap-s">kcal/day at your current weight</span>
+            <span class="cap-actions"><button type="button" class="mini-btn" data-table="tdeeTable" aria-pressed="false">Table</button></span>
+          </figcaption>
+          <div class="chart-wrap" id="tdeeWrap">
+            <svg id="tdeeChart" role="img" aria-labelledby="tdeeDesc"></svg>
+            <span class="sr-only" id="tdeeDesc"></span>
+            <div class="tip" id="tdeeTip" role="status"></div>
+          </div>
+          <div class="legend" id="tdeeLegend"></div>
+          <div class="tbl-scroll" id="tdeeTable" hidden style="margin-top:14px"></div>
+        </figure>
+
+        <figure>
+          <figcaption>
+            <span class="cap-t">How to spend the target</span>
+            <span class="cap-s">macro split, grams per day</span>
+            <span class="cap-actions"><button type="button" class="mini-btn" data-table="macroTable" aria-pressed="false">Table</button></span>
+          </figcaption>
+          <div class="chart-wrap" id="macroWrap">
+            <svg id="macroChart" role="img" aria-labelledby="macroDesc"></svg>
+            <span class="sr-only" id="macroDesc"></span>
+            <div class="tip" id="macroTip" role="status"></div>
+          </div>
+          <div class="legend" id="macroLegend"></div>
+          <div class="tbl-scroll" id="macroTable" hidden style="margin-top:14px"></div>
+        </figure>
+
+        <div class="notes" id="energyNotes"></div>
+      </div>
+    </section>
+
+    <!-- 03 Timeline -->
+    <section class="block">
+      <div class="block-head">
+        <span class="n">03</span>
+        <h3>Timeline</h3>
+        <span class="derived">week-by-week simulation</span>
+      </div>
+      <div class="block-body">
+        <figure>
+          <figcaption>
+            <span class="cap-t">Projected weight</span>
+            <span class="cap-s" id="projCap">—</span>
+            <span class="cap-actions"><button type="button" class="mini-btn" data-table="projTable" aria-pressed="false">Table</button></span>
+          </figcaption>
+          <div class="chart-wrap" id="projWrap">
+            <svg id="projChart" role="img" aria-labelledby="projDesc"></svg>
+            <span class="sr-only" id="projDesc"></span>
+            <div class="tip" id="projTip" role="status"></div>
+          </div>
+          <div class="legend" id="projLegend"></div>
+          <div class="tbl-scroll" id="projTable" hidden style="margin-top:14px"></div>
+        </figure>
+
+        <div>
+          <figcaption><span class="cap-t">Milestones</span><span class="cap-s">dates the simulation crosses each mark</span></figcaption>
+          <div class="tbl-scroll" id="milestones"></div>
+        </div>
+
+        <div class="notes" id="timelineNotes"></div>
+      </div>
+    </section>
+
+    <!-- 04 Run prescription -->
+    <section class="block">
+      <div class="block-head">
+        <span class="n">04</span>
+        <h3>Run prescription</h3>
+        <span class="derived">from estimated VO₂max</span>
+      </div>
+      <div class="block-body">
+        <div class="tiles" id="runTiles"></div>
+
+        <div>
+          <figcaption>
+            <span class="cap-t">Training paces</span>
+            <span class="cap-s" id="paceCap">Daniels' VDOT intensities · darker band = harder effort</span>
+          </figcaption>
+          <div class="tbl-scroll" id="zoneTable"></div>
+        </div>
+
+        <div>
+          <figcaption>
+            <span class="cap-t">Race times — now, and at goal weight</span>
+            <span class="cap-s">same engine, lighter frame</span>
+          </figcaption>
+          <div class="tbl-scroll" id="raceTable"></div>
+        </div>
+
+        <div class="notes" id="runNotes"></div>
+      </div>
+    </section>
+
+    <!-- 05 Method -->
+    <section class="block">
+      <div class="block-head">
+        <span class="n">05</span>
+        <h3>Method</h3>
+        <span class="derived">every equation on this page</span>
+      </div>
+      <div class="block-body">
+        <div class="method">
+          <section>
+            <h4>Resting burn</h4>
+            <p>Mifflin–St Jeor, the equation that validation studies keep putting first: <code>10·kg + 6.25·cm − 5·age + 5</code> for men, <code>−161</code> for women. Give tape measurements and the sheet switches to Katch–McArdle, <code>370 + 21.6·LBM</code>, which is more accurate once lean mass is known.</p>
+            <cite>Mifflin et al., Am J Clin Nutr 1990;51:241–7</cite>
+          </section>
+          <section>
+            <h4>Body fat</h4>
+            <p>Without tape: Deurenberg, <code>1.20·BMI + 0.23·age − 10.8·(male) − 5.4</code>, ±4 points. With tape: the US Navy circumference method, ±3 points.</p>
+            <cite>Deurenberg et al., Br J Nutr 1991;65:105–14</cite>
+          </section>
+          <section>
+            <h4>Running cost</h4>
+            <p>The ACSM running equation, <code>VO₂ = 0.2·v + 3.5</code> ml/kg/min with <em>v</em> in m/min. Net of resting it collapses to almost exactly <strong>1 kcal per kg per km</strong> — so a 90 kg runner spends about 450 kcal over 5 km, near enough regardless of pace.</p>
+            <cite>ACSM's Guidelines for Exercise Testing, 11th ed.</cite>
+          </section>
+          <section>
+            <h4>The projection</h4>
+            <p>Not the 3,500-calorie rule — that one is wrong, and it's wrong in the direction that makes you quit. Every simulated week recomputes resting burn at your new weight, so the deficit narrows as you do.</p>
+            <p>Two more corrections ride along. <strong>Adaptive thermogenesis:</strong> sustained restriction suppresses expenditure beyond what mass loss explains, so the model tapers to 8&nbsp;% below predicted with a ~12-week time constant. <strong>Tissue composition:</strong> the energy freed per kg depends on what you're losing — fat carries 9,440 kcal/kg, lean tissue 1,800 — and leaner bodies surrender proportionally more lean mass, so the cost per kg falls as body fat rises.</p>
+            <cite>Hall, Int J Obes 2008;32:573–6 · Rosenbaum &amp; Leibel, Int J Obes 2010;34:S47–55</cite>
+          </section>
+          <section>
+            <h4>The likely range</h4>
+            <p>Predicted resting burn misses real measured burn by roughly ±10&nbsp;% on any one person. You'd still eat the target, so the shaded band re-runs the whole simulation against a metabolism 10&nbsp;% faster and 10&nbsp;% slower than predicted. Reality lands in that band most of the time.</p>
+          </section>
+          <section>
+            <h4>Aerobic fitness</h4>
+            <p>With no time trial, VO₂max comes from the Jackson non-exercise equation — age, BMI, sex and activity, standard error ±5.4 ml/kg/min. Enter a real time and the sheet computes true VDOT instead: <code>VO₂ = −4.60 + 0.182258·v + 0.000104·v²</code> divided by the fraction of VO₂max a race of that duration is run at.</p>
+            <cite>Jackson et al., Med Sci Sports Exerc 1990;22:863–70 · Daniels, <em>Daniels' Running Formula</em>, 4th ed.</cite>
+          </section>
+          <section>
+            <h4>Paces and zones</h4>
+            <p>Each zone inverts that quadratic at its share of VO₂max — easy 62–72&nbsp;%, marathon 79–84&nbsp;%, threshold 83–88&nbsp;%, intervals 95–100&nbsp;%, reps 105–110&nbsp;%. Maximum heart rate uses Tanaka, <code>208 − 0.7·age</code>, which beats the old 220−age badly after 40; with a resting rate the zones move to Karvonen reserve.</p>
+            <p>Spot-checked against the published VDOT tables: at VDOT 50 this engine returns 19:56 for 5 km and 3:10:40 for the marathon, where Daniels prints 19:57 and 3:10:49.</p>
+            <cite>Tanaka et al., J Am Coll Cardiol 2001;37:153–6</cite>
+          </section>
+          <section>
+            <h4>Getting faster by getting lighter</h4>
+            <p>Relative VO₂max is per kilogram, so shedding mass raises it arithmetically — but you lose some lean mass too, and lean mass is what consumes the oxygen. Goal-weight fitness is therefore scaled by <code>(lean_goal / lean_now) · (weight_now / weight_goal)</code>, using the lean mass the simulation actually tracks. That's the honest version of "two seconds per mile per pound."</p>
+          </section>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<footer class="foot">
+  <p><strong>This is an estimate, not a diagnosis.</strong> Every equation here is a population regression — it describes the average person with your numbers, and you are not the average person. Real resting burn varies about ±10&nbsp;% from prediction, body-fat estimates ±3–4 points, and the non-exercise VO₂max estimate ±5.4 ml/kg/min. Weigh yourself daily, average by week, and after three weeks trust that trend over anything on this page.</p>
+  <p>Talk to a doctor before starting a deficit if you're pregnant or breastfeeding, under 18, diabetic, on medication that needs food timing, or have a history of disordered eating. Intakes below 1,500 kcal (men) or 1,200 kcal (women) belong under medical supervision — the sheet refuses to prescribe them and will tell you when your target rate would require one.</p>
+</footer>
+
+<script>
+"use strict";
+
+/* ══════════════════════════════════════════════════════════════
+   Units & formatting
+   ══════════════════════════════════════════════════════════════ */
+const KG_LB = 2.2046226218, CM_IN = 0.3937007874, KM_MI = 0.6213711922;
+const MILE_M = 1609.344;
+
+let imperial = false;
+const wU  = () => imperial ? "lb" : "kg";
+const dU  = () => imperial ? "mi" : "km";
+const toDispW = kg => imperial ? kg * KG_LB : kg;
+const toKg    = v  => imperial ? v / KG_LB : v;
+const toDispH = cm => imperial ? cm * CM_IN : cm;
+const toCm    = v  => imperial ? v / CM_IN : v;
+const toDispD = km => imperial ? km * KM_MI : km;
+const toKm    = v  => imperial ? v / KM_MI : v;
+
+const n0 = v => Math.round(v).toLocaleString("en-US");
+const n1 = v => (Math.round(v * 10) / 10).toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+function mmss(sec) {
+  if (!isFinite(sec) || sec <= 0) return "—";
+  const t = Math.round(sec), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
+  return h ? `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`
+           : `${m}:${String(s).padStart(2, "0")}`;
+}
+function parseTime(str) {
+  if (!str) return 0;
+  const p = String(str).trim().split(":").map(Number);
+  if (p.some(x => !isFinite(x))) return 0;
+  if (p.length === 3) return p[0] * 3600 + p[1] * 60 + p[2];
+  if (p.length === 2) return p[0] * 60 + p[1];
+  return p[0] * 60;
+}
+const START = new Date();
+function dateAt(weeks) {
+  const d = new Date(START.getTime());
+  d.setDate(d.getDate() + Math.round(weeks * 7));
+  return d;
+}
+const fmtDate  = d => d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+const fmtMonth = d => d.toLocaleDateString("en-US", { month: "short", year: "2-digit" });
+
+/* ══════════════════════════════════════════════════════════════
+   Physiology
+   ══════════════════════════════════════════════════════════════ */
+const BMI_BANDS = [
+  { max: 18.5, label: "Underweight" },
+  { max: 25,   label: "Healthy" },
+  { max: 30,   label: "Overweight" },
+  { max: 35,   label: "Obese I" },
+  { max: 40,   label: "Obese II" },
+  { max: 99,   label: "Obese III" }
+];
+const bmiOf = (kg, cm) => kg / Math.pow(cm / 100, 2);
+const bmiBand = b => BMI_BANDS.find(x => b < x.max) || BMI_BANDS[BMI_BANDS.length - 1];
+
+/** Deurenberg 1991 — body fat % from BMI, age, sex. */
+const bfDeurenberg = (bmi, age, male) => 1.20 * bmi + 0.23 * age - 10.8 * (male ? 1 : 0) - 5.4;
+
+/** US Navy circumference method (cm in, % out). */
+function bfNavy(male, heightCm, neck, waist, hip) {
+  if (male) {
+    if (!(waist > neck)) return null;
+    return 495 / (1.0324 - 0.19077 * Math.log10(waist - neck) + 0.15456 * Math.log10(heightCm)) - 450;
+  }
+  if (!(waist + hip > neck)) return null;
+  return 495 / (1.29579 - 0.35004 * Math.log10(waist + hip - neck) + 0.22100 * Math.log10(heightCm)) - 450;
+}
+
+const mifflin = (kg, cm, age, male) => 10 * kg + 6.25 * cm - 5 * age + (male ? 5 : -161);
+const katch   = lbmKg => 370 + 21.6 * lbmKg;
+
+/**
+ * Fraction of lost mass that is fat. Leaner bodies give up proportionally more
+ * lean tissue (Forbes); this saturates around 0.87 at high adiposity.
+ */
+const fatFraction = bfPct => 0.55 + 0.32 * (1 - Math.exp(-clamp(bfPct, 3, 60) / 22));
+/** Energy freed per kg of tissue lost. Hall: 9,440 kcal/kg fat, 1,800 lean. */
+const energyDensity = bfPct => { const f = fatFraction(bfPct); return f * 9440 + (1 - f) * 1800; };
+
+/** Net kcal per km of running — the ACSM equation, resting subtracted out. */
+const runKcalPerKm = kg => 1.0 * kg;
+
+/* ── Daniels' VDOT ────────────────────────────────────────────── */
+/** Velocity (m/min) that costs a given VO₂, inverting Daniels' quadratic. */
+function velAtVO2(vo2) {
+  const a = 0.000104, b = 0.182258, c = -(4.60 + vo2);
+  return (-b + Math.sqrt(b * b - 4 * a * c)) / (2 * a);
+}
+const vo2AtVel = v => -4.60 + 0.182258 * v + 0.000104 * v * v;
+/** Fraction of VO₂max sustainable for a race of t minutes. */
+const pctVO2 = t => 0.8 + 0.1894393 * Math.exp(-0.012778 * t) + 0.2989558 * Math.exp(-0.1932605 * t);
+
+function vdotFromRace(meters, seconds) {
+  const tMin = seconds / 60;
+  if (!(tMin > 0.5) || !(meters > 0)) return null;
+  return vo2AtVel(meters / tMin) / pctVO2(tMin);
+}
+/** Predicted race time (seconds) at a given VDOT. */
+function racePredict(vdot, meters) {
+  let t = meters / velAtVO2(vdot * 0.9);
+  for (let i = 0; i < 80; i++) {
+    const tn = meters / velAtVO2(vdot * pctVO2(t));
+    if (Math.abs(tn - t) < 1e-8) { t = tn; break; }
+    t += (tn - t) * 0.6;
+  }
+  return t * 60;
+}
+/** Jackson 1990 non-exercise VO₂max. PA-R is the 0–7 NASA activity rating. */
+const vo2Jackson = (par, age, bmi, male) =>
+  clamp(56.363 + 1.921 * par - 0.381 * age - 0.754 * bmi + 10.987 * (male ? 1 : 0), 15, 85);
+
+function parFromVolume(kmPerWeek, pal) {
+  if (kmPerWeek <= 0) return pal >= 1.7 ? 3 : pal >= 1.5 ? 2 : pal >= 1.35 ? 1 : 0;
+  if (kmPerWeek < 1.6) return 4;
+  if (kmPerWeek < 8)   return 5;
+  if (kmPerWeek < 16)  return 6;
+  return 7;
+}
+
+const ZONES = [
+  { key: "easy",      name: "Easy / long",   lo: .62, hi: .72,  hr: "65–78",  cue: "Conversational. 75–80 % of all weekly km live here.", v: "--z1" },
+  { key: "marathon",  name: "Marathon",      lo: .79, hi: .84,  hr: "80–88",  cue: "Comfortably hard. Steady blocks of 20–60 min.",       v: "--z2" },
+  { key: "threshold", name: "Threshold",     lo: .83, hi: .88,  hr: "86–90",  cue: "The pace you could hold for an hour flat out.",       v: "--z3" },
+  { key: "interval",  name: "Intervals",     lo: .95, hi: 1.00, hr: "95–100", cue: "3–5 min reps at VO₂max, equal jog recovery.",         v: "--z4" },
+  { key: "rep",       name: "Reps",          lo: 1.05, hi: 1.10, hr: "—",     cue: "200–600 m for form and economy. Full recovery.",      v: "--z5" }
+];
+const RACES = [
+  { name: "1 mile",        m: MILE_M },
+  { name: "5 km",          m: 5000 },
+  { name: "10 km",         m: 10000 },
+  { name: "Half marathon", m: 21097.5 },
+  { name: "Marathon",      m: 42195 }
+];
+
+/* ══════════════════════════════════════════════════════════════
+   The simulation
+   ══════════════════════════════════════════════════════════════ */
+const MAX_WEEKS = 260;
+
+/**
+ * Walks forward one week at a time. Resting burn is recomputed from the new
+ * weight every step, expenditure tapers with time in deficit, and the energy
+ * cost per kg tracks what tissue is actually leaving.
+ *
+ * `tdeeBias` re-runs the same prescribed intake against a metabolism that is
+ * faster or slower than predicted — that's the uncertainty band.
+ */
+function simulate(p, tdeeBias = 1) {
+  const floor = p.male ? 1500 : 1200;
+  const losing = p.goalKg < p.startKg;
+
+  let w = p.startKg;
+  let fat  = w * p.bfPct / 100;
+  let lean = w - fat;
+
+  const rows = [];
+  let goalWeek = null, plateau = false;
+
+  for (let wk = 0; wk <= MAX_WEEKS; wk++) {
+    const bfNow = fat / w * 100;
+    const rest  = p.useKatch ? katch(lean) : mifflin(w, p.heightCm, p.age, p.male);
+    const adapt = losing ? 1 - 0.08 * (1 - Math.exp(-wk / 12)) : 1;
+    const runPerDay = p.weeklyKm * runKcalPerKm(w) / 7;
+
+    // Prescription is written against predicted expenditure…
+    const tdeePred = rest * p.pal * adapt + runPerDay;
+    const ed = energyDensity(bfNow);
+    let intake = losing ? tdeePred - (w * p.ratePct / 100) * ed / 7 : tdeePred;
+    let floored = false;
+    if (intake < floor) { intake = floor; floored = true; }
+
+    // …but the body spends what it actually spends.
+    const tdeeReal = tdeePred * tdeeBias;
+
+    rows.push({ wk, w, fat, lean, bf: bfNow, rest, tdee: tdeePred, intake, floored,
+                bmi: bmiOf(w, p.heightCm), date: dateAt(wk) });
+
+    // Stop at goal — past it you'd switch to maintenance, so projecting further
+    // would draw a line nobody intends to walk.
+    if (losing && w <= p.goalKg + 1e-9) { goalWeek = wk; break; }
+    if (!losing && wk >= 4) { goalWeek = 0; break; }
+
+    const dW = (tdeeReal - intake) * 7 / ed;
+    if (losing && dW < 0.008) { plateau = true; break; }   // < 8 g/week — flat
+    if (wk === MAX_WEEKS) break;
+
+    const fLost = dW * fatFraction(bfNow);
+    fat  = Math.max(w * 0.03, fat - fLost);
+    lean = Math.max(lean * 0.5, lean - (dW - fLost));
+    w    = fat + lean;
+  }
+  return { rows, goalWeek, plateau, floorHit: rows.some(r => r.floored) };
+}
+
+/* ══════════════════════════════════════════════════════════════
+   Chart primitives
+   ══════════════════════════════════════════════════════════════ */
+const NS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs = {}) => {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  return e;
+};
+const cssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const clear = node => { while (node.firstChild) node.removeChild(node.firstChild); };
+
+/** Whichever of ink/paper reads better on a given fill. */
+function inkOn(hex) {
+  const c = hex.replace("#", "");
+  const lin = [0, 2, 4].map(i => {
+    const v = parseInt(c.substr(i, 2), 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  });
+  const L = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+  return (L + 0.05) / 0.05 >= 1.05 / (L + 0.05) ? "#0d1413" : "#ffffff";
+}
+
+/** Rounded axis ticks — 1/2/2.5/5 × a power of ten inside the range. */
+function niceTicks(min, max, count) {
+  const raw = (max - min) / Math.max(1, count);
+  if (!(raw > 0)) return [min];
+  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const n = raw / mag;
+  const step = (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * mag;
+  const out = [];
+  for (let v = Math.ceil(min / step) * step; v <= max + 1e-9; v += step) out.push(v);
+  return out.length >= 2 ? out : [min, max];
+}
+
+function showTip(tip, wrap, x, y, html) {
+  tip.innerHTML = html;
+  const wrapW = wrap.clientWidth;
+  tip.style.opacity = "1";
+  const half = tip.offsetWidth / 2;
+  tip.style.left = clamp(x, half + 2, wrapW - half - 2) + "px";
+  tip.style.top  = Math.max(tip.offsetHeight + 6, y - 10) + "px";
+}
+const hideTip = tip => { tip.style.opacity = "0"; };
+
+/** Horizontal stacked bar: 2px surface gaps, selective in-bar labels, hover tips. */
+function stackedBar(svg, wrap, tip, segs, total, unit, fmt) {
+  clear(svg);
+  const W = wrap.clientWidth || 640, H = 92, barY = 26, barH = 34;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("height", H);
+
+  const scale = v => v / total * W;
+  let x = 0;
+  segs.forEach((s, i) => {
+    const raw = scale(s.value);
+    const gap = i < segs.length - 1 ? 2 : 0;
+    const w = Math.max(0, raw - gap);
+
+    const fill = cssVar(s.color);
+    const r = el("rect", { x: x.toFixed(2), y: barY, width: w.toFixed(2), height: barH,
+                           fill, rx: 1 });
+    svg.appendChild(r);
+
+    const label = s.name.toUpperCase();
+    const need = label.length * 6.1 + 18;
+    if (w > need) {                                    // only label when it fits
+      const t = el("text", { x: (x + 9).toFixed(2), y: barY + barH / 2 + 4,
+                             fill: inkOn(fill), "font-size": 10, "letter-spacing": ".1em",
+                             "font-family": "var(--mono)", opacity: ".88" });
+      t.textContent = label;
+      svg.appendChild(t);
+    }
+    const vt = el("text", { x: (x + raw / 2).toFixed(2), y: barY - 8, "text-anchor": "middle",
+                            fill: "var(--ink-2)", "font-size": 11.5,
+                            "font-family": "var(--mono)", "font-variant-numeric": "tabular-nums" });
+    vt.textContent = w > 44 ? fmt(s.value) : "";
+    svg.appendChild(vt);
+
+    const hit = el("rect", { x: x.toFixed(2), y: 0, width: Math.max(raw, 1).toFixed(2), height: H,
+                             fill: "transparent", style: "cursor:crosshair" });
+    hit.addEventListener("pointermove", ev => {
+      const b = wrap.getBoundingClientRect();
+      showTip(tip, wrap, ev.clientX - b.left, barY,
+        `<div class="tt">${s.name}</div>
+         <div class="tr"><span>${unit}</span><b>${fmt(s.value)}</b></div>
+         <div class="tr"><span>share</span><b>${n0(s.value / total * 100)} %</b></div>
+         ${s.note ? `<div class="tr" style="color:var(--ink-3)"><span>${s.note}</span></div>` : ""}`);
+    });
+    hit.addEventListener("pointerleave", () => hideTip(tip));
+    svg.appendChild(hit);
+
+    x += raw;
+  });
+
+  svg.appendChild(el("line", { x1: 0, y1: barY + barH + 7, x2: W, y2: barY + barH + 7,
+                               stroke: "var(--rule)", "stroke-width": 1 }));
+  const tot = el("text", { x: W, y: barY + barH + 22, "text-anchor": "end", fill: "var(--ink-3)",
+                           "font-size": 11, "font-family": "var(--mono)" });
+  tot.textContent = `${fmt(total)} ${unit} total`;
+  svg.appendChild(tot);
+}
+
+function legendInto(node, items) {
+  clear(node);
+  items.forEach(i => {
+    const d = document.createElement("div");
+    d.className = "item";
+    const sw = document.createElement("span");
+    sw.className = "sw";
+    sw.style.background = cssVar(i.color);
+    d.appendChild(sw);
+    d.appendChild(document.createTextNode(i.name + (i.suffix ? " · " + i.suffix : "")));
+    node.appendChild(d);
+  });
+}
+
+function tableInto(node, cols, rows, emphIdx = -1) {
+  clear(node);
+  const t = document.createElement("table");
+  t.className = "data";
+  const thead = document.createElement("thead");
+  const htr = document.createElement("tr");
+  cols.forEach(c => { const th = document.createElement("th"); th.textContent = c; htr.appendChild(th); });
+  thead.appendChild(htr); t.appendChild(thead);
+  const tb = document.createElement("tbody");
+  rows.forEach((r, ri) => {
+    const tr = document.createElement("tr");
+    if (ri === emphIdx) tr.className = "emph";
+    r.forEach((cell, ci) => {
+      const td = document.createElement("td");
+      if (ci === 0) td.className = "lbl";
+      if (cell instanceof Node) td.appendChild(cell); else td.innerHTML = cell;
+      tr.appendChild(td);
+    });
+    tb.appendChild(tr);
+  });
+  t.appendChild(tb);
+  node.appendChild(t);
+}
+
+/* ── Projection line chart ────────────────────────────────────── */
+/* `fastSim` / `slowSim` are the same prescription run against a metabolism 10 %
+   faster or slower than predicted — a fast metabolism gives the LOWER weights. */
+function projectionChart(svg, wrap, tip, sim, slowSim, fastSim, goalKg, startKg) {
+  const lo = slowSim, hi = fastSim;
+  clear(svg);
+  const rows = sim.rows;
+  const W = wrap.clientWidth || 700;
+  const H = 300, m = { t: 16, r: 58, b: 34, l: 46 };
+  const pw = W - m.l - m.r, ph = H - m.t - m.b;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("height", H);
+
+  const maxWk = rows[rows.length - 1].wk || 1;
+  const all = [];
+  rows.forEach((r, i) => { all.push(r.w, hi.rows[Math.min(i, hi.rows.length - 1)].w,
+                                    lo.rows[Math.min(i, lo.rows.length - 1)].w); });
+  all.push(goalKg);
+  let yMin = Math.min(...all), yMax = Math.max(...all);
+  const pad = Math.max((yMax - yMin) * 0.14, 0.6);
+  yMin -= pad; yMax += pad;
+
+  const X = wk => m.l + wk / maxWk * pw;
+  const Y = kg => m.t + (yMax - kg) / (yMax - yMin) * ph;
+
+  // horizontal grid — solid hairlines, one shade off the surface. Ticks are
+  // rounded in display units so imperial and metric both land on whole numbers.
+  niceTicks(toDispW(yMin), toDispW(yMax), 5).forEach(disp => {
+    const y = Y(toKg(disp));
+    svg.appendChild(el("line", { x1: m.l, y1: y.toFixed(1), x2: m.l + pw, y2: y.toFixed(1),
+                                 stroke: "var(--rule)", "stroke-width": 1 }));
+    const t = el("text", { x: m.l - 9, y: (y + 3.5).toFixed(1), "text-anchor": "end",
+                           fill: "var(--ink-3)", "font-size": 10.5, "font-family": "var(--mono)",
+                           "font-variant-numeric": "tabular-nums" });
+    t.textContent = Number.isInteger(disp) ? n0(disp) : n1(disp);
+    svg.appendChild(t);
+  });
+  const yl = el("text", { x: m.l - 9, y: m.t - 4, "text-anchor": "end", fill: "var(--ink-3)",
+                          "font-size": 9.5, "font-family": "var(--mono)", "letter-spacing": ".1em" });
+  yl.textContent = wU().toUpperCase();
+  svg.appendChild(yl);
+
+  // month ticks
+  const step = Math.max(1, Math.ceil(maxWk / 8 / 4) * 4);
+  for (let wk = 0; wk <= maxWk; wk += step) {
+    const x = X(wk);
+    svg.appendChild(el("line", { x1: x.toFixed(1), y1: m.t + ph, x2: x.toFixed(1), y2: m.t + ph + 4,
+                                 stroke: "var(--rule-2)", "stroke-width": 1 }));
+    const t = el("text", { x: x.toFixed(1), y: m.t + ph + 17, "text-anchor": "middle",
+                           fill: "var(--ink-3)", "font-size": 10.5, "font-family": "var(--mono)" });
+    t.textContent = fmtMonth(dateAt(wk));
+    svg.appendChild(t);
+  }
+  svg.appendChild(el("line", { x1: m.l, y1: m.t + ph, x2: m.l + pw, y2: m.t + ph,
+                               stroke: "var(--rule-2)", "stroke-width": 1 }));
+
+  // uncertainty band
+  const at = (s, wk) => s.rows[Math.min(wk, s.rows.length - 1)].w;
+  let up = "", dn = "";
+  for (let wk = 0; wk <= maxWk; wk++) up += `${wk ? "L" : "M"}${X(wk).toFixed(1)},${Y(at(hi, wk)).toFixed(1)}`;
+  for (let wk = maxWk; wk >= 0; wk--) dn += `L${X(wk).toFixed(1)},${Y(at(lo, wk)).toFixed(1)}`;
+  svg.appendChild(el("path", { d: up + dn + "Z", fill: cssVar("--s1"), opacity: ".13" }));
+
+  // Goal threshold. Labelled at the LEFT edge — the curve always finishes on top
+  // of the goal line, so a right-hand label collides with the endpoint value.
+  if (goalKg > yMin && goalKg < yMax) {
+    svg.appendChild(el("line", { x1: m.l, y1: Y(goalKg).toFixed(1), x2: m.l + pw, y2: Y(goalKg).toFixed(1),
+                                 stroke: "var(--ink-3)", "stroke-width": 1, "stroke-dasharray": "3 3" }));
+    const g = el("text", { x: m.l + 4, y: Y(goalKg) - 6, fill: "var(--ink-3)", "font-size": 10.5,
+                           "font-family": "var(--mono)", "letter-spacing": ".06em" });
+    g.textContent = `GOAL ${n1(toDispW(goalKg))}`;
+    svg.appendChild(g);
+  }
+
+  // central line — 2px
+  let d = "";
+  rows.forEach((r, i) => { d += `${i ? "L" : "M"}${X(r.wk).toFixed(1)},${Y(r.w).toFixed(1)}`; });
+  svg.appendChild(el("path", { d, fill: "none", stroke: cssVar("--s1"), "stroke-width": 2,
+                               "stroke-linejoin": "round", "stroke-linecap": "round" }));
+
+  // endpoint: 2px surface ring, direct label
+  const last = rows[rows.length - 1];
+  svg.appendChild(el("circle", { cx: X(last.wk), cy: Y(last.w), r: 4.5,
+                                 fill: cssVar("--s1"), stroke: "var(--surface)", "stroke-width": 2 }));
+  const lt = el("text", { x: X(last.wk) + 9, y: Y(last.w) + 4, fill: "var(--ink)", "font-size": 11.5,
+                          "font-weight": 600, "font-family": "var(--mono)" });
+  lt.textContent = n1(toDispW(last.w));
+  svg.appendChild(lt);
+
+  // crosshair + nearest-week hover
+  const cross = el("line", { x1: 0, y1: m.t, x2: 0, y2: m.t + ph, stroke: "var(--ink-3)",
+                             "stroke-width": 1, opacity: "0" });
+  const dot = el("circle", { r: 4, fill: cssVar("--s1"), stroke: "var(--surface)",
+                             "stroke-width": 2, opacity: "0" });
+  svg.appendChild(cross); svg.appendChild(dot);
+
+  const hit = el("rect", { x: m.l, y: m.t, width: pw, height: ph, fill: "transparent",
+                           style: "cursor:crosshair" });
+  hit.addEventListener("pointermove", ev => {
+    const b = svg.getBoundingClientRect();
+    const wk = clamp(Math.round(((ev.clientX - b.left) / b.width * W - m.l) / pw * maxWk), 0, maxWk);
+    const r = rows[Math.min(wk, rows.length - 1)];
+    const px = X(r.wk), py = Y(r.w);
+    cross.setAttribute("x1", px); cross.setAttribute("x2", px); cross.setAttribute("opacity", ".45");
+    dot.setAttribute("cx", px); dot.setAttribute("cy", py); dot.setAttribute("opacity", "1");
+    const wb = wrap.getBoundingClientRect();
+    showTip(tip, wrap, ev.clientX - wb.left, py,
+      `<div class="tt">Week ${r.wk} · ${fmtDate(r.date)}</div>
+       <div class="tr"><span>Weight</span><b>${n1(toDispW(r.w))} ${wU()}</b></div>
+       <div class="tr"><span>Range</span><b>${n1(toDispW(at(hi, r.wk)))}–${n1(toDispW(at(lo, r.wk)))}</b></div>
+       <div class="tr"><span>BMI</span><b>${n1(r.bmi)}</b></div>
+       <div class="tr"><span>Body fat</span><b>${n1(r.bf)} %</b></div>
+       <div class="tr"><span>Eat</span><b>${n0(r.intake)} kcal</b></div>
+       <div class="tr"><span>Lost</span><b>${n1(toDispW(startKg - r.w))} ${wU()}</b></div>`);
+  });
+  hit.addEventListener("pointerleave", () => {
+    hideTip(tip); cross.setAttribute("opacity", "0"); dot.setAttribute("opacity", "0");
+  });
+  svg.appendChild(hit);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   Read inputs
+   ══════════════════════════════════════════════════════════════ */
+const $ = id => document.getElementById(id);
+const FIELDS = ["sex","age","height","weight","goal","neck","waist","hip","pal","rhr",
+                "sessions","dist","ttDist","ttTime","rate"];
+
+function readInputs() {
+  const male = $("sex").value === "male";
+  const age = clamp(+$("age").value || 30, 14, 90);
+  const heightCm = clamp(toCm(+$("height").value || (imperial ? 70 : 178)), 120, 230);
+  const startKg = clamp(toKg(+$("weight").value || (imperial ? 200 : 94)), 30, 350);
+  const goalKg = clamp(toKg(+$("goal").value || startKg), 30, 350);
+
+  const neck  = +$("neck").value  ? toCm(+$("neck").value)  : null;
+  const waist = +$("waist").value ? toCm(+$("waist").value) : null;
+  const hip   = +$("hip").value   ? toCm(+$("hip").value)   : null;
+
+  const pal = +$("pal").value;
+  const rhr = +$("rhr").value || null;
+  const sessions = clamp(+$("sessions").value || 0, 0, 14);
+  const perRunKm = Math.max(0, toKm(+$("dist").value || 0));
+  const weeklyKm = sessions * perRunKm;
+
+  const ttMeters = +$("ttDist").value || 0;
+  const ttSec = parseTime($("ttTime").value);
+  const ratePct = +$("rate").value;
+
+  const bmi = bmiOf(startKg, heightCm);
+  const navy = (neck && waist && (male || hip)) ? bfNavy(male, heightCm, neck, waist, hip) : null;
+  const useNavy = navy !== null && isFinite(navy) && navy > 3 && navy < 65;
+  const bfPct = clamp(useNavy ? navy : bfDeurenberg(bmi, age, male), 3, 65);
+
+  return { male, age, heightCm, startKg, goalKg, pal, rhr, sessions, perRunKm, weeklyKm,
+           ttMeters, ttSec, ratePct, bmi, bfPct, useNavy, useKatch: useNavy,
+           bfSource: useNavy ? "US Navy tape" : "Deurenberg estimate" };
+}
+
+/* ══════════════════════════════════════════════════════════════
+   Render
+   ══════════════════════════════════════════════════════════════ */
+function tile(k, v, unit, note) {
+  return `<div class="tile"><span class="k eyebrow">${k}</span>
+          <span class="v">${v}${unit ? `<small> ${unit}</small>` : ""}</span>
+          ${note ? `<div class="note">${note}</div>` : ""}</div>`;
+}
+function noteRow(kind, badge, text) {
+  return `<div class="note-row is-${kind}"><span class="badge">${badge}</span><span>${text}</span></div>`;
+}
+
+let lastRender = null;
+
+function render() {
+  const p = readInputs();
+  const losing = p.goalKg < p.startKg;
+  const lbm = p.startKg * (1 - p.bfPct / 100);
+  const fatMass = p.startKg - lbm;
+
+  const sim   = simulate(p, 1);
+  const fast  = simulate(p, 1.10);   // metabolism 10 % faster than predicted
+  const slow  = simulate(p, 0.90);
+  const first = sim.rows[0];
+  const goalRow = sim.goalWeek !== null ? sim.rows.find(r => r.wk === sim.goalWeek) : null;
+  const endRow = sim.rows[sim.rows.length - 1];
+
+  /* ── 01 Composition ─────────────────────────────────────────── */
+  const band = bmiBand(p.bmi);
+  const healthyLo = 18.5 * Math.pow(p.heightCm / 100, 2);
+  const healthyHi = 24.9 * Math.pow(p.heightCm / 100, 2);
+
+  $("compTiles").innerHTML =
+    tile("Body mass index", n1(p.bmi), "", band.label) +
+    tile("Body fat", n1(p.bfPct), "%", p.bfSource) +
+    tile("Lean mass", n1(toDispW(lbm)), wU(), "muscle, bone, organs, water") +
+    tile("Fat mass", n1(toDispW(fatMass)), wU(), "the part you're targeting") +
+    tile("Healthy range", `${n0(toDispW(healthyLo))}–${n0(toDispW(healthyHi))}`, wU(), "BMI 18.5–24.9 for your height");
+
+  const trackNode = $("bmiTrack"), tickNode = $("bmiTicks");
+  clear(trackNode); clear(tickNode);
+  const SCALE_LO = 15, SCALE_HI = 42;
+  const bounds = [15, 18.5, 25, 30, 35, 40, 42];
+  BMI_BANDS.forEach((b, i) => {
+    const lo = bounds[i], hi = bounds[i + 1];
+    const seg = document.createElement("div");
+    seg.className = "scale-seg";
+    seg.style.flexGrow = String(hi - lo);
+    const active = p.bmi >= lo && p.bmi < hi;
+    seg.style.background = active ? cssVar("--accent") : cssVar("--rule-2");
+    seg.style.opacity = active ? "1" : String(0.35 + i * 0.11);
+    seg.title = `${b.label} · BMI ${lo}–${hi}`;
+    trackNode.appendChild(seg);
+
+    const t = document.createElement("span");
+    t.style.flexGrow = String(hi - lo);
+    t.textContent = b.label.replace("Obese ", "OB ");
+    if (active) t.style.color = cssVar("--accent-ink");
+    tickNode.appendChild(t);
+  });
+  $("bmiPin").style.left = clamp((p.bmi - SCALE_LO) / (SCALE_HI - SCALE_LO) * 100, 1.5, 98.5) + "%";
+  $("bmiPin").textContent = n1(p.bmi);
+
+  const compNotes = [];
+  if (p.useNavy) compNotes.push(noteRow("good", "Tape", "Body fat is measured, not inferred — resting burn uses Katch–McArdle, the more accurate route."));
+  else compNotes.push(noteRow("warning", "Estimate", "Body fat is inferred from BMI, so it carries about ±4 points of error. Two tape measurements would cut that roughly in half."));
+  if (p.bmi >= 25 && p.bmi < 30) compNotes.push(noteRow("warning", "BMI", "BMI can't tell muscle from fat. If you carry real muscle, weigh the body-fat figure more heavily than the BMI band."));
+  if (bmiOf(p.goalKg, p.heightCm) < 18.5) compNotes.push(noteRow("critical", "Target", `A goal of ${n1(toDispW(p.goalKg))} ${wU()} puts you under BMI 18.5 — clinically underweight. ${n0(toDispW(healthyLo))} ${wU()} is the floor of the healthy band for your height.`));
+  $("compNotes").innerHTML = compNotes.join("");
+
+  /* ── 02 Energy ──────────────────────────────────────────────── */
+  const rest = first.rest;
+  const neat = rest * p.pal - rest;
+  const runDay = p.weeklyKm * runKcalPerKm(p.startKg) / 7;
+  const tdee = first.tdee;
+  const intake = first.intake;
+  const deficit = tdee - intake;
+
+  $("energyTiles").innerHTML =
+    tile("Resting burn", n0(rest), "kcal", p.useKatch ? "Katch–McArdle" : "Mifflin–St Jeor") +
+    tile("Maintenance", n0(tdee), "kcal", "everything you spend in a day") +
+    tile("Eat", n0(intake), "kcal", losing ? `a ${n0(deficit)} kcal deficit` : "maintenance") +
+    tile("Per run", n0(p.perRunKm * runKcalPerKm(p.startKg)), "kcal", `${n1(toDispD(p.perRunKm))} ${dU()} at your weight`);
+
+  const tdeeSegs = [
+    { name: "Resting",   value: rest,   color: "--s1", note: "just staying alive" },
+    { name: "Daily life", value: neat,  color: "--s2", note: "walking, fidgeting, work" },
+    { name: "Running",   value: runDay, color: "--s3", note: `${n1(toDispD(p.weeklyKm))} ${dU()}/wk, averaged` }
+  ].filter(s => s.value > 0.5);
+
+  stackedBar($("tdeeChart"), $("tdeeWrap"), $("tdeeTip"), tdeeSegs, tdee, "kcal/day", n0);
+  $("tdeeDesc").textContent = `Maintenance is ${n0(tdee)} kcal per day: ${tdeeSegs.map(s => `${s.name} ${n0(s.value)}`).join(", ")}.`;
+  legendInto($("tdeeLegend"), tdeeSegs.map(s => ({ name: s.name, color: s.color, suffix: `${n0(s.value)} kcal` })));
+  tableInto($("tdeeTable"), ["Component", "kcal/day", "Share", "What it is"],
+    tdeeSegs.map(s => [s.name, n0(s.value), n0(s.value / tdee * 100) + " %", `<span style="font-family:var(--sans)">${s.note}</span>`])
+      .concat([["Maintenance total", n0(tdee), "100 %", ""], ["Your target intake", n0(intake), n0(intake / tdee * 100) + " %", losing ? `<span style="font-family:var(--sans)">${n0(deficit)} kcal below maintenance</span>` : ""]]));
+
+  // Macros: protein anchored to lean mass, fat to a hormonal floor, carbs take the rest.
+  const proteinG = Math.round(clamp(lbm * 2.0, 0, intake * 0.42 / 4));
+  const fatG = Math.round(clamp(p.startKg * 0.8, intake * 0.20 / 9, intake * 0.38 / 9));
+  const carbG = Math.max(0, Math.round((intake - proteinG * 4 - fatG * 9) / 4));
+  const macroSegs = [
+    { name: "Protein", value: proteinG * 4, g: proteinG, color: "--s1", note: `${n0(proteinG)} g · 2.0 g per kg lean` },
+    { name: "Carbs",   value: carbG * 4,    g: carbG,    color: "--s2", note: `${n0(carbG)} g · fuel for the runs` },
+    { name: "Fat",     value: fatG * 9,     g: fatG,     color: "--s3", note: `${n0(fatG)} g · hormonal floor` }
+  ];
+  const macroTotal = macroSegs.reduce((a, s) => a + s.value, 0);
+  stackedBar($("macroChart"), $("macroWrap"), $("macroTip"), macroSegs, macroTotal, "kcal/day", n0);
+  $("macroDesc").textContent = `Daily macros: protein ${proteinG} g, carbohydrate ${carbG} g, fat ${fatG} g.`;
+  legendInto($("macroLegend"), macroSegs.map(s => ({ name: s.name, color: s.color, suffix: `${n0(s.g)} g` })));
+  tableInto($("macroTable"), ["Macro", "Grams", "kcal", "Share", "Why"],
+    macroSegs.map(s => [s.name, n0(s.g), n0(s.value), n0(s.value / macroTotal * 100) + " %",
+                        `<span style="font-family:var(--sans)">${s.note.split("· ")[1]}</span>`]));
+
+  const energyNotes = [];
+  energyNotes.push(noteRow("good", "Protein", `${n0(proteinG)} g a day is the single highest-leverage number here. In a deficit it's most of what decides whether the weight you lose is fat or muscle.`));
+  if (sim.floorHit) energyNotes.push(noteRow("critical", "Floor", `Your target rate would push intake below the ${p.male ? "1,500" : "1,200"} kcal safety floor. The simulation holds you at the floor instead, so the real timeline runs longer than the rate you picked implies.`));
+  if (runDay > 0) energyNotes.push(noteRow("warning", "Careful", `Running ${n1(toDispD(p.weeklyKm))} ${dU()} a week buys about ${n0(runDay * 7)} kcal — roughly ${n1(runDay * 7 / 7700 * (imperial ? KG_LB : 1))} ${wU()} of tissue a week if you don't eat it back. Appetite usually reclaims most of it. Run for the aerobic base; make the deficit at the table.`));
+  $("energyNotes").innerHTML = energyNotes.join("");
+
+  /* ── 03 Timeline ────────────────────────────────────────────── */
+  const wrapW = $("projWrap");
+  projectionChart($("projChart"), wrapW, $("projTip"), sim, slow, fast, p.goalKg, p.startKg);
+  $("projDesc").textContent = `Weight falls from ${n1(toDispW(p.startKg))} to ${n1(toDispW(endRow.w))} ${wU()} over ${endRow.wk} weeks.`;
+  $("projCap").textContent = `${n1(toDispW(p.startKg))} → ${n1(toDispW(endRow.w))} ${wU()} · shaded band = ±10 % metabolism error`;
+
+  clear($("projLegend"));
+  $("projLegend").innerHTML =
+    `<div class="item"><span class="sw" style="background:${cssVar("--s1")}"></span>Projected weight</div>
+     <div class="item"><span class="sw" style="background:${cssVar("--s1")};opacity:.22"></span>Likely range</div>
+     <div class="item"><span class="sw" style="background:var(--ink-3)"></span>Goal ${n1(toDispW(p.goalKg))} ${wU()}</div>`;
+
+  const everyN = Math.max(1, Math.round(endRow.wk / 14));
+  tableInto($("projTable"),
+    ["Date", "Week", `Weight (${wU()})`, "BMI", "Body fat", "Eat (kcal)", `Lost (${wU()})`],
+    sim.rows.filter((r, i) => i % everyN === 0 || i === sim.rows.length - 1)
+      .map(r => [fmtDate(r.date), String(r.wk), n1(toDispW(r.w)), n1(r.bmi), n1(r.bf) + " %",
+                 n0(r.intake), n1(toDispW(p.startKg - r.w))]));
+
+  // Milestones
+  const ms = [];
+  const crossAt = pred => sim.rows.find(pred) || null;
+  if (losing) {
+    [
+      [0.05, "5 % of body weight gone",  "The smallest loss with a measurable clinical effect — blood pressure, triglycerides and insulin sensitivity all start moving here"],
+      [0.10, "10 % of body weight gone", "The figure most clinical guidelines actually aim at: sleep quality, joint load and liver-fat markers improve substantially by this point"]
+    ].forEach(([f, label, detail]) => {
+      const target = p.startKg * (1 - f);
+      const r = crossAt(x => x.w <= target);
+      if (r && r.wk > 0) ms.push({ wk: r.wk, label, detail, w: r.w });
+    });
+    [30, 25, 18.5].forEach(b => {
+      if (p.bmi >= b) {
+        const target = b * Math.pow(p.heightCm / 100, 2);
+        const r = crossAt(x => x.w <= target);
+        if (r && r.wk > 0) ms.push({ wk: r.wk, label: `BMI drops below ${b}`,
+          detail: `Out of "${bmiBand(b + 0.1).label}" and into "${bmiBand(b - 0.1).label}"`, w: r.w });
+      }
+    });
+    if (goalRow) ms.push({ wk: goalRow.wk, label: `Goal weight — ${n1(toDispW(p.goalKg))} ${wU()}`, detail: "Switch to maintenance: add back roughly 200–300 kcal a day and hold for a month before deciding anything else", w: goalRow.w });
+  }
+  ms.sort((a, b) => a.wk - b.wk);
+  const goalIdx = ms.findIndex(x => goalRow && x.wk === goalRow.wk && x.label.startsWith("Goal"));
+
+  if (ms.length) {
+    tableInto($("milestones"),
+      ["Milestone", "Date", "Weeks", `Weight (${wU()})`, "Why it matters"],
+      ms.map(x => [x.label, fmtDate(dateAt(x.wk)), String(x.wk), n1(toDispW(x.w)),
+                   `<span style="font-family:var(--sans);white-space:normal;color:var(--ink-2)">${x.detail}</span>`]),
+      goalIdx);
+  } else {
+    $("milestones").innerHTML = `<p style="color:var(--ink-3);font-size:12.5px;margin:0">Set a goal weight below your current weight to generate milestones.</p>`;
+  }
+
+  const tNotes = [];
+  if (losing && sim.goalWeek === null) {
+    tNotes.push(noteRow("critical", "Stalls", `At this intake the simulation flattens near ${n1(toDispW(endRow.w))} ${wU()} without reaching your goal — that weight is where your maintenance falls to meet your intake. Getting past it needs a bigger deficit, more activity, or a nearer goal.`));
+  }
+  if (sim.plateau && sim.goalWeek === null) {
+    tNotes.push(noteRow("warning", "Plateau", "The flattening is the model working, not breaking. A smaller body costs less to run, so the same food that once made a deficit eventually becomes maintenance."));
+  }
+  if (p.ratePct >= 0.75) tNotes.push(noteRow("warning", "Rate", `${p.ratePct} % a week is aggressive. Above about 0.7 % the share of loss coming from muscle climbs steeply. Treat it as a 6–10 week block, not a way of life.`));
+  if (losing && goalRow) {
+    const spanW = goalRow.wk;
+    const fastR = fast.rows.find(r => r.w <= p.goalKg + 1e-9);
+    const slowR = slow.rows.find(r => r.w <= p.goalKg + 1e-9);
+    if (fastR && slowR) tNotes.push(noteRow("good", "Range", `Best case ${fastR.wk} weeks, worst case ${slowR.wk}, central estimate ${spanW}. The spread is prediction error in your metabolism, before any question of adherence.`));
+  }
+  tNotes.push(noteRow("warning", "Adaptation", `Expenditure is tapered up to 8 % below what mass loss alone predicts. Because you're targeting a <em>rate</em>, that doesn't bend the curve — it tightens the food: your target intake falls from ${n0(first.intake)} to ${n0(endRow.intake)} kcal over the run to hold the same ${p.ratePct} % a week. Diet breaks at maintenance every 8–12 weeks recover part of it.`));
+  $("timelineNotes").innerHTML = tNotes.join("");
+
+  /* ── 04 Run prescription ────────────────────────────────────── */
+  const par = parFromVolume(p.weeklyKm, p.pal);
+  const ttVdot = (p.ttMeters && p.ttSec) ? vdotFromRace(p.ttMeters, p.ttSec) : null;
+  const measured = ttVdot !== null && isFinite(ttVdot) && ttVdot > 12 && ttVdot < 90;
+  const vdot = measured ? ttVdot : vo2Jackson(par, p.age, p.bmi, p.male);
+
+  const goalLean = (goalRow || endRow).lean;
+  const goalW = (goalRow || endRow).w;
+  const vdotGoal = vdot * (goalLean / lbm) * (p.startKg / goalW);
+
+  const hrMax = Math.round(208 - 0.7 * p.age);
+  const hrOf = pct => p.rhr ? Math.round((hrMax - p.rhr) * pct + p.rhr) : Math.round(hrMax * pct);
+
+  $("runTiles").innerHTML =
+    tile("VO₂max", n1(vdot), "ml/kg/min", measured ? "computed from your time trial" : `estimated · ±5.4 (activity rating ${par}/7)`) +
+    tile("At goal weight", n1(vdotGoal), "ml/kg/min",
+         `${vdotGoal >= vdot ? "+" : ""}${n1((vdotGoal / vdot - 1) * 100)} % from the change in weight alone`) +
+    tile("Max heart rate", String(hrMax), "bpm", p.rhr ? `zones use Karvonen reserve (rest ${p.rhr})` : "Tanaka · add resting HR for reserve zones") +
+    tile("Weekly volume", n1(toDispD(p.weeklyKm)), dU(), `${p.sessions} runs · ${n0(p.weeklyKm * runKcalPerKm(p.startKg))} kcal`);
+
+  const paceStr = (frac, per) => {
+    const v = velAtVO2(vdot * frac);           // m/min
+    return mmss(per / v * 60);
+  };
+  const perUnit = imperial ? MILE_M : 1000;
+  const speedStr = frac => {
+    const v = velAtVO2(vdot * frac) * 60 / 1000;   // km/h
+    return n1(imperial ? v * KM_MI : v);
+  };
+
+  tableInto($("zoneTable"),
+    ["Zone", `Pace / ${imperial ? "mi" : "km"}`, imperial ? "mph" : "km/h", "% HRmax", "bpm", "How it should feel"],
+    ZONES.map(z => {
+      const sw = document.createElement("span");
+      const nameWrap = document.createElement("span");
+      sw.className = "zsw";
+      sw.style.background = cssVar(z.v);
+      nameWrap.appendChild(sw);
+      nameWrap.appendChild(document.createTextNode(z.name));
+      const hrTxt = z.hr === "—" ? "—" : (() => {
+        const [a, b] = z.hr.split("–").map(Number);
+        return `${hrOf(a / 100)}–${hrOf(b / 100)}`;
+      })();
+      return [nameWrap,
+              `${paceStr(z.hi, perUnit)}–${paceStr(z.lo, perUnit)}`,
+              `${speedStr(z.lo)}–${speedStr(z.hi)}`,
+              z.hr === "—" ? "—" : z.hr + " %",
+              hrTxt,
+              `<span style="font-family:var(--sans);white-space:normal;color:var(--ink-2)">${z.cue}</span>`];
+    }));
+
+  tableInto($("raceTable"),
+    ["Distance", "Now", `At ${n1(toDispW(goalW))} ${wU()}`, "Gain", `Pace now / ${imperial ? "mi" : "km"}`],
+    RACES.map(r => {
+      const a = racePredict(vdot, r.m), b = racePredict(vdotGoal, r.m);
+      const d = a - b;
+      return [r.name, mmss(a), mmss(b),
+              Math.abs(d) < 1 ? "—" : (d > 0 ? "−" : "+") + mmss(Math.abs(d)),
+              mmss(a / (r.m / perUnit))];
+    }));
+
+  const rNotes = [];
+  if (!measured) rNotes.push(noteRow("warning", "Estimated", `These paces come from a regression on your age, BMI, sex and training volume — the standard error is ±5.4 ml/kg/min, which is roughly ±40 seconds per ${imperial ? "mile" : "km"}. Run a 5 km flat out, enter the time, and every row above becomes real.`));
+  else rNotes.push(noteRow("good", "Measured", `Paces are anchored to your ${mmss(p.ttSec)} over ${n1(toDispD(p.ttMeters / 1000))} ${dU()}, so they're as accurate as that effort was honest.`));
+  rNotes.push(noteRow("warning", "Easy means easy", `About 80 % of your ${n1(toDispD(p.weeklyKm))} ${dU()} should sit in the easy band — ${paceStr(0.72, perUnit)} to ${paceStr(0.62, perUnit)} per ${imperial ? "mile" : "km"}. Running the easy days too hard is the most common reason a beginner's fitness stops moving.`));
+  if (p.bmi >= 30) rNotes.push(noteRow("warning", "Joints", `At BMI ${n1(p.bmi)}, each running step lands 2.5–3× body weight through the knee. Hold the weekly increase under 10 %, and swap a run for the bike or pool if anything aches for more than two days.`));
+  if (p.weeklyKm > 0 && p.sessions >= 5) rNotes.push(noteRow("warning", "Recovery", "Five or more runs a week in a calorie deficit is a lot of stress on limited fuel. Watch resting heart rate — a jump of 5+ bpm for several mornings means take a day off."));
+  $("runNotes").innerHTML = rNotes.join("");
+
+  /* ── Verdict ────────────────────────────────────────────────── */
+  const toLose = p.startKg - p.goalKg;
+  if (!losing) {
+    $("verdictHead").innerHTML = `You're at your goal. This is a <em>maintenance</em> sheet.`;
+    $("verdictSub").textContent = `Eat about ${n0(tdee)} kcal a day to hold ${n1(toDispW(p.startKg))} ${wU()}. Set a lower goal weight in the panel to generate a timeline.`;
+    $("heroDate").textContent = "—";
+  } else if (goalRow) {
+    $("verdictHead").innerHTML =
+      `<em>${n1(toDispW(toLose))} ${wU()}</em> in <em>${goalRow.wk} weeks</em> — eat <em>${n0(intake)}</em> a day and run ${n1(toDispD(p.weeklyKm))} ${dU()} a week.`;
+    $("verdictSub").textContent =
+      `That lands you at ${n1(toDispW(p.goalKg))} ${wU()} around ${fmtDate(dateAt(goalRow.wk))}, at BMI ${n1(bmiOf(p.goalKg, p.heightCm))} — ${bmiBand(bmiOf(p.goalKg, p.heightCm)).label.toLowerCase()}. Your 5 km should come down to about ${mmss(racePredict(vdotGoal, 5000))} on the way.`;
+    $("heroDate").textContent = fmtDate(dateAt(goalRow.wk));
+  } else {
+    $("verdictHead").innerHTML = `This intake stalls at about <em>${n1(toDispW(endRow.w))} ${wU()}</em>, short of your goal.`;
+    $("verdictSub").textContent =
+      `At ${n0(endRow.intake)} kcal a day your body settles there — that's where maintenance falls to meet intake. Pick a nearer goal, a faster rate, or add weekly ${dU()}.`;
+    $("heroDate").textContent = "Not reached";
+  }
+  $("heroKcal").innerHTML = `${n0(intake)}<small> kcal</small>`;
+  $("heroLose").innerHTML = losing ? `${n1(toDispW(toLose))}<small> ${wU()}</small>` : `—`;
+  $("heroPace").textContent = `${paceStr(0.72, perUnit)}–${paceStr(0.62, perUnit)}`;
+
+  lastRender = true;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   Wiring
+   ══════════════════════════════════════════════════════════════ */
+const DEFAULTS = { sex:"male", age:"30", height:"178", weight:"94", goal:"78", neck:"", waist:"", hip:"",
+                   pal:"1.35", rhr:"", sessions:"3", dist:"5", ttDist:"", ttTime:"", rate:"0.5", units:"metric" };
+
+function setUnitLabels() {
+  $("heightLbl").innerHTML = `Height (${imperial ? "in" : "cm"})`;
+  $("weightLbl").innerHTML = `Weight (${imperial ? "lb" : "kg"})`;
+  $("goalLbl").innerHTML   = `Goal (${imperial ? "lb" : "kg"})`;
+  $("neckLbl").innerHTML   = `Neck (${imperial ? "in" : "cm"})`;
+  $("waistLbl").innerHTML  = `Waist (${imperial ? "in" : "cm"})`;
+  $("hipLbl").innerHTML    = `Hip (${imperial ? "in" : "cm"})`;
+  $("distLbl").innerHTML   = `Distance / run (${imperial ? "mi" : "km"})`;
+}
+
+function convertFields(toImperial) {
+  const conv = (id, f, dp) => {
+    const v = +$(id).value;
+    if (!v) return;
+    $(id).value = (Math.round(v * f * Math.pow(10, dp)) / Math.pow(10, dp));
+  };
+  const fW = toImperial ? KG_LB : 1 / KG_LB;
+  const fH = toImperial ? CM_IN : 1 / CM_IN;
+  const fD = toImperial ? KM_MI : 1 / KM_MI;
+  conv("weight", fW, 1); conv("goal", fW, 1);
+  conv("height", fH, 1); conv("neck", fH, 1); conv("waist", fH, 1); conv("hip", fH, 1);
+  conv("dist", fD, 2);
+  ["height","weight","goal"].forEach(id => {
+    const i = $(id);
+    if (id === "height") { i.min = toImperial ? 47 : 120; i.max = toImperial ? 91 : 230; }
+    else { i.min = toImperial ? 77 : 35; i.max = toImperial ? 705 : 320; }
+  });
+}
+
+function save() {
+  try {
+    const o = {};
+    FIELDS.forEach(f => o[f] = $(f).value);
+    o.units = imperial ? "imperial" : "metric";
+    localStorage.setItem("reduction.v1", JSON.stringify(o));
+  } catch (e) { /* private mode — fine */ }
+}
+function load() {
+  try {
+    const o = JSON.parse(localStorage.getItem("reduction.v1") || "null");
+    if (!o) return;
+    imperial = o.units === "imperial";
+    document.getElementById(imperial ? "u-imperial" : "u-metric").checked = true;
+    FIELDS.forEach(f => { if (o[f] !== undefined) $(f).value = o[f]; });
+  } catch (e) { /* ignore */ }
+}
+
+function syncHipVisibility() { $("hipField").hidden = $("sex").value === "male"; }
+
+function bind() {
+  load();
+  setUnitLabels();
+  syncHipVisibility();
+
+  $("form").addEventListener("input", ev => {
+    if (ev.target.name === "units") return;
+    if (ev.target.id === "sex") syncHipVisibility();
+    save(); render();
+  });
+  $("form").addEventListener("change", ev => {
+    if (ev.target.name === "units") {
+      const nowImperial = ev.target.value === "imperial";
+      if (nowImperial !== imperial) { convertFields(nowImperial); imperial = nowImperial; setUnitLabels(); }
+    }
+    save(); render();
+  });
+  $("resetBtn").addEventListener("click", () => {
+    imperial = false;
+    document.getElementById("u-metric").checked = true;
+    FIELDS.forEach(f => { if (DEFAULTS[f] !== undefined) $(f).value = DEFAULTS[f]; });
+    setUnitLabels(); syncHipVisibility(); save(); render();
+  });
+
+  document.querySelectorAll("[data-table]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const t = $(btn.dataset.table);
+      const open = t.hidden;
+      t.hidden = !open;
+      btn.setAttribute("aria-pressed", String(open));
+    });
+  });
+
+  const themeBtn = $("themeBtn");
+  const stored = (() => { try { return localStorage.getItem("reduction.theme"); } catch (e) { return null; } })();
+  if (stored) document.documentElement.setAttribute("data-theme", stored);
+  themeBtn.addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme");
+    const sysDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const next = cur ? (cur === "dark" ? "light" : "dark") : (sysDark ? "light" : "dark");
+    document.documentElement.setAttribute("data-theme", next);
+    try { localStorage.setItem("reduction.theme", next); } catch (e) {}
+    render();   // charts read colours from CSS custom properties
+  });
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+    if (!document.documentElement.getAttribute("data-theme")) render();
+  });
+
+  let raf = 0;
+  window.addEventListener("resize", () => {
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(render);
+  });
+
+  render();
+}
+
+bind();
+</script>
+</body>
+</html>
